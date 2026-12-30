@@ -101,6 +101,7 @@ import * as ProviderMaintenanceRunner from "./provider/providerMaintenanceRunner
 import * as DocumentText from "./provider/DocumentText.ts";
 import * as AcpRegistrySupport from "@t3tools/provider-acp-registry/server/AcpRegistrySupport";
 import * as CheckpointDiffQuery from "./checkpointing/CheckpointDiffQuery.ts";
+import * as VideoProjects from "./video/VideoProjects.ts";
 import * as NativeChildWorkQuery from "./orchestration-v2/NativeChildWorkQuery.ts";
 import * as ThreadCommandExecutor from "./orchestration-v2/ThreadCommandExecutor.ts";
 import * as CheckpointStore from "./checkpointing/CheckpointStore.ts";
@@ -731,9 +732,13 @@ const layerOrchestrationV2Runtime = RuntimeLayer.layerProduction.pipe(
   ),
 );
 
-const layerOrchestrationApplication = Layer.merge(
+const layerOrchestrationApplication = Layer.mergeAll(
   CheckpointDiffQuery.layer,
   NativeChildWorkQuery.layer,
+  VideoProjects.layer.pipe(
+    Layer.provide(Layer.mergeAll(VcsProcess.layer, RuntimeLayer.layerProjectService)),
+    Layer.provide(WorkspacePaths.layer),
+  ),
 ).pipe(Layer.provideMerge(layerCheckpointStore), Layer.provideMerge(layerOrchestrationV2Runtime));
 
 const layerThreadSettlementWorker = Layer.effectDiscard(

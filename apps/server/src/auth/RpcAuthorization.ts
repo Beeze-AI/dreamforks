@@ -203,6 +203,8 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.sourceControlAppAccess]: AuthOrchestrationReadScope,
   [WS_METHODS.sourceControlStarred]: AuthOrchestrationReadScope,
   [WS_METHODS.subscribeProjectClones]: AuthOrchestrationReadScope,
+  [WS_METHODS.videoList]: AuthFilesystemReadScope,
+  [WS_METHODS.videoVersions]: AuthFilesystemReadScope,
   [WS_METHODS.projectsListEntries]: AuthFilesystemReadScope,
   [WS_METHODS.projectsListIgnoredFiles]: AuthFilesystemReadScope,
   [WS_METHODS.projectsReadFile]: AuthFilesystemReadScope,
@@ -356,6 +358,7 @@ const requiredScopesForRpcCall = (
     const { resource } = decodeAssetCreateUrlInput(payload);
     return [
       resource._tag === "workspace-file" ||
+      resource._tag === "video-file" ||
       resource._tag === "media-file" ||
       resource._tag === "draft-workspace-file" ||
       (resource._tag === "native-app-icon" && resource.app._tag === "app-path")

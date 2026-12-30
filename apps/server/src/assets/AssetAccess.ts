@@ -53,6 +53,7 @@ import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as ProjectFaviconResolver from "../project/ProjectFaviconResolver.ts";
 import * as BuiltInDrivers from "../sourceControl/builtInDrivers.ts";
+import { videoFrameScript } from "../video/videoFrame.ts";
 import { isWithinRoot } from "../workspace/KnownWorkspaces.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
 import { toHostDrivePath } from "../workspace/hostDrivePath.ts";
@@ -136,6 +137,14 @@ const AssetClaimsSchema = Schema.Union([
     baseRelativePath: Schema.String,
     /** The opened page, which the files it requests are tracked under; absent on older URLs. */
     entryFileName: Schema.optionalKey(Schema.String),
+    /** The page is a video. An earlier version borrows files Git does not record from `current`. */
+    video: Schema.optionalKey(
+      Schema.Struct({
+        current: Schema.optionalKey(
+          Schema.Struct({ workspaceRoot: Schema.String, baseRelativePath: Schema.String }),
+        ),
+      }),
+    ),
     expiresAt: Schema.Number,
   }),
   Schema.Struct({
@@ -223,6 +232,8 @@ export type ResolvedAsset =
       readonly mimeType?: string;
       readonly file?: OpenMediaFile;
       readonly renderIntent?: "mcp-app" | "file-preview";
+      /** Whether this file is a video's page, which gets the player scripts, or a file it loads. */
+      readonly video?: "page" | "dependency";
       readonly mcpAppDocumentProof?: string;
     }
   | {
@@ -626,6 +637,8 @@ export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (i
   readonly resource: AssetResource;
   readonly workspaceRoot?: string;
   readonly projectFaviconPath?: string;
+  /** The folder holding the earlier version a `video-file` asks for. */
+  readonly videoVersionFolder?: string;
   /** Where a cloned project's checkout stands, while the clone tracker still knows it. */
   readonly projectCheckout?: "pending" | "cloned";
 }) {
@@ -668,6 +681,36 @@ export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (i
       claims = finalized.claims;
       fileName = finalized.fileName;
       imageDimensions = finalized.imageDimensions;
+      fileRevision = finalized.fileRevision;
+      break;
+    }
+    case "video-file": {
+      const { workspaceRoot, videoVersionFolder } = input;
+      if (!workspaceRoot) {
+        return yield* new AssetWorkspaceContextNotFoundError({ resource: input.resource });
+      }
+      const finalized = yield* finalizeWorkspaceFileAsset({
+        workspaceRoot: videoVersionFolder ?? workspaceRoot,
+        requestedPath:
+          videoVersionFolder === undefined
+            ? input.resource.path
+            : path.basename(input.resource.path),
+        resource: input.resource,
+        expiresAt,
+      });
+      if (finalized.claims.kind !== "workspace-file") {
+        return yield* new AssetPreviewTypeValidationError({ resource: input.resource });
+      }
+      claims = {
+        ...finalized.claims,
+        video:
+          videoVersionFolder === undefined
+            ? {}
+            : {
+                current: { workspaceRoot, baseRelativePath: path.dirname(input.resource.path) },
+              },
+      };
+      fileName = finalized.fileName;
       fileRevision = finalized.fileRevision;
       break;
     }
@@ -1172,6 +1215,12 @@ export const resolveAsset = Effect.fn("AssetAccess.resolveAsset")(function* (
       ? ({ kind: "file", path: exactWorkspaceFile } satisfies ResolvedAsset)
       : null;
   }
+  if (claims.video !== undefined) {
+    const script = videoFrameScript(decodedPath);
+    if (script !== null) {
+      return { kind: "bytes", bytes: script, mimeType: "text/javascript" } satisfies ResolvedAsset;
+    }
+  }
   if (!isPreviewDependencyPath(decodedPath, path)) return null;
   // Revisions are tracked under the `/` paths WorkspacePaths returns; path.join uses `\` on Windows.
   const toTrackedPath = (relativePath: string) => relativePath.replaceAll(path.sep, "/");
@@ -1189,13 +1238,28 @@ export const resolveAsset = Effect.fn("AssetAccess.resolveAsset")(function* (
       joinedRelativePath,
     );
   }
-  const workspaceFile = yield* resolveCanonicalWorkspaceFileForRequest({
+  const isEntry = decodedPath === claims.entryFileName;
+  const recordedFile = yield* resolveCanonicalWorkspaceFileForRequest({
     workspaceRoot: claims.workspaceRoot,
     relativePath: joinedRelativePath,
     previewBaseRelativePath: claims.baseRelativePath,
-    previewEntry: decodedPath === claims.entryFileName,
+    previewEntry: isEntry,
   });
+  const current = claims.video?.current;
+  const workspaceFile =
+    recordedFile === null && current !== undefined && !isEntry
+      ? yield* resolveCanonicalWorkspaceFileForRequest({
+          workspaceRoot: current.workspaceRoot,
+          relativePath: path.join(current.baseRelativePath, decodedPath),
+          previewBaseRelativePath: current.baseRelativePath,
+        })
+      : recordedFile;
   return workspaceFile
-    ? ({ kind: "file", path: workspaceFile, renderIntent: "file-preview" } satisfies ResolvedAsset)
+    ? ({
+        kind: "file",
+        path: workspaceFile,
+        renderIntent: "file-preview",
+        ...(claims.video === undefined ? {} : { video: isEntry ? "page" : "dependency" }),
+      } satisfies ResolvedAsset)
     : null;
 });

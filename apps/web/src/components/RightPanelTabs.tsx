@@ -41,6 +41,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   Bot,
+  Clapperboard,
   CircleDotIcon,
   Smartphone,
   ChevronDown,
@@ -176,6 +177,7 @@ export interface RightPanelTabsProps {
   onAddTerminal: () => void;
   onAddDiff: () => void;
   onAddFiles: () => void;
+  onAddVideo?: (() => void) | undefined;
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
   onAddDevice: () => void;
@@ -371,6 +373,7 @@ function RightPanelEmptyState(props: {
   onAddTerminal: () => void;
   onAddDiff: () => void;
   onAddFiles: () => void;
+  onAddVideo?: (() => void) | undefined;
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
   onAddDevice: () => void;
@@ -394,6 +397,18 @@ function RightPanelEmptyState(props: {
   const [highlight, setHighlight] = useState(-1);
 
   const actions = [
+    ...(props.onAddVideo
+      ? [
+          {
+            label: msg("Video"),
+            icon: Clapperboard,
+            shortcut: "V",
+            available: props.filesAvailable,
+            disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.files),
+            onClick: props.onAddVideo,
+          },
+        ]
+      : []),
     {
       label: msg("Browser"),
       icon: Globe2,
@@ -661,6 +676,8 @@ function surfaceTitle(
   resolve: MessageResolver = mSource,
 ): string {
   switch (surface.kind) {
+    case "video":
+      return resolve(msg("Video"));
     case "diff":
       return resolve(msg("Diff"));
     case "files":
@@ -757,6 +774,8 @@ function SurfaceIcon({
   switch (surface.kind) {
     case "preview":
       return <PreviewFavicon capturedUrl={previewCapturedUrl} url={previewUrl} />;
+    case "video":
+      return <Clapperboard className="size-3 shrink-0" />;
     case "diff":
       return <FileDiff className="size-3 shrink-0" />;
     case "files":
@@ -1368,6 +1387,18 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
   };
 
   const addSurfaceActions = [
+    ...(props.onAddVideo
+      ? [
+          {
+            label: msg("Video"),
+            icon: Clapperboard,
+            shortcut: "V",
+            available: props.filesAvailable,
+            disabledReason: messages(SURFACE_DISABLED_REASONS.files),
+            onClick: props.onAddVideo,
+          },
+        ]
+      : []),
     {
       label: msg("Browser"),
       icon: Globe2,
@@ -1993,6 +2024,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddTerminal={props.onAddTerminal}
             onAddDiff={props.onAddDiff}
             onAddFiles={props.onAddFiles}
+            onAddVideo={props.onAddVideo}
             onAddPullRequest={props.onAddPullRequest}
             onAddPullRequests={props.onAddPullRequests}
             onAddDevice={props.onAddDevice}

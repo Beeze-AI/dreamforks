@@ -541,9 +541,21 @@ import {
   SourceControlSignInResult,
 } from "./sourceControl.ts";
 import { VcsError } from "./vcs.ts";
+import {
+  VideoError,
+  VideoListInput,
+  VideoListResult,
+  VideoRestoreInput,
+  VideoRestoreResult,
+  VideoVersionsInput,
+  VideoVersionsResult,
+} from "./video.ts";
 import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
 
 export const WS_METHODS = {
+  videoList: "video.list",
+  videoVersions: "video.versions",
+  videoRestore: "video.restore",
   projectsListEntries: "projects.listEntries",
   projectsListIgnoredFiles: "projects.listIgnoredFiles",
   projectsReadFile: "projects.readFile",
@@ -1990,6 +2002,24 @@ const WsAgentSessionsImportRpc = Rpc.make(WS_METHODS.agentSessionsImport, {
   ]),
 });
 
+const WsVideoListRpc = Rpc.make(WS_METHODS.videoList, {
+  payload: VideoListInput,
+  success: VideoListResult,
+  error: Schema.Union([VideoError, EnvironmentAuthorizationError]),
+});
+
+const WsVideoVersionsRpc = Rpc.make(WS_METHODS.videoVersions, {
+  payload: VideoVersionsInput,
+  success: VideoVersionsResult,
+  error: Schema.Union([VideoError, EnvironmentAuthorizationError]),
+});
+
+const WsVideoRestoreRpc = Rpc.make(WS_METHODS.videoRestore, {
+  payload: VideoRestoreInput,
+  success: VideoRestoreResult,
+  error: Schema.Union([VideoError, EnvironmentAuthorizationError]),
+});
+
 const WsAssetsCreateUrlRpc = Rpc.make(WS_METHODS.assetsCreateUrl, {
   payload: AssetCreateUrlInput,
   success: AssetCreateUrlResult,
@@ -2973,6 +3003,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectCloneCancelRpc,
   WsProjectCloneRetryRpc,
   WsSubscribeProjectClonesRpc,
+  WsVideoListRpc,
+  WsVideoVersionsRpc,
+  WsVideoRestoreRpc,
   WsProjectsListEntriesRpc,
   WsProjectsListIgnoredFilesRpc,
   WsProjectsReadFileRpc,

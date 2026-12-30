@@ -293,6 +293,7 @@ export const lintIgnorePatterns = [
   "**/*.graphql.ts",
   "packages/source-control-github/schema/**",
   "apps/server/schema/**",
+  "apps/server/src/video/vendor/**",
   "apps/mobile/android/**",
   "apps/mobile/ios/**",
   "apps/mobile/uniwind-types.d.ts",
@@ -416,6 +417,7 @@ export default defineConfig({
       "apps/mobile/android/**",
       "apps/mobile/ios/**",
       "apps/mobile/uniwind-types.d.ts",
+      "apps/server/src/video/vendor/**",
       // Vendored and generated C.
       "apps/mobile/modules/t3-highlights/Vendor/**",
       "apps/mobile/modules/t3-highlights/cpp/generated/**",

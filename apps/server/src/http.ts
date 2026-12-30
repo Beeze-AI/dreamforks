@@ -19,6 +19,7 @@ import {
   HTML_RENDER_SELECTION_PARAM,
   HTML_RENDER_SELECTION_SCRIPT,
 } from "@t3tools/shared/htmlRender";
+import { videoFrameTags } from "./video/videoFrame.ts";
 import { hostPreviewMimeTypeFromExtension } from "@t3tools/shared/filePreview";
 import { mediaMimeTypeFromExtension } from "@t3tools/shared/mediaPreview";
 import {
@@ -280,6 +281,7 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
     readonly mimeType?: string;
     readonly file?: OpenMediaFile;
     readonly renderIntent?: "mcp-app" | "file-preview";
+    readonly video?: "page" | "dependency";
     readonly mcpAppDocumentProof?: string;
     readonly htmlRenderScript?: string;
   },
@@ -322,12 +324,20 @@ export const assetFileResponse = Effect.fn("assetFileResponse")(function* (
     return bytesOrHeadResponse(body, headers, method);
   }
   const isFilePreviewHtml =
-    isFilePreview && !asset.download && headers["Content-Type"] === "text/html; charset=utf-8";
+    isFilePreview &&
+    // The runtime fetches a video's parts and reads them as they are.
+    asset.video !== "dependency" &&
+    !asset.download &&
+    headers["Content-Type"] === "text/html; charset=utf-8";
   if (isFilePreviewHtml) {
     const bytes = yield* readMcpAppHtml(asset.path);
     // A page too large to buffer falls through and is served as is, without scroll restoration.
     if (bytes !== null) {
-      const script = new TextEncoder().encode(FILE_PREVIEW_SCROLL_SCRIPT);
+      const script = new TextEncoder().encode(
+        asset.video === "page"
+          ? videoFrameTags(new TextDecoder().decode(bytes))
+          : FILE_PREVIEW_SCROLL_SCRIPT,
+      );
       const body = new Uint8Array(bytes.byteLength + script.byteLength);
       body.set(bytes);
       body.set(script, bytes.byteLength);

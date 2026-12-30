@@ -295,6 +295,52 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
     }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
 
+  it.effect("serves a video's page with its player, and its parts as they are", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-video-root-" });
+      const earlier = yield* fs.makeTempDirectoryScoped({ prefix: "t3-video-earlier-" });
+      yield* fs.makeDirectory(`${root}/film`);
+      yield* fs.writeFileString(`${root}/secret.html`, "outside the film");
+      yield* fs.writeFileString(`${root}/film/index.html`, "now");
+      yield* fs.writeFileString(`${root}/film/part.html`, "part");
+      yield* fs.writeFileString(`${root}/film/ignored-by-git.html`, "borrowed");
+      yield* fs.writeFileString(`${earlier}/index.html`, "before");
+      const resource = {
+        _tag: "video-file" as const,
+        threadId: ThreadId.make("thread-1"),
+        path: "film/index.html",
+      };
+      const open = Effect.fn("open")(function* (videoVersionFolder?: string) {
+        const { relativeUrl } = yield* issueAssetUrl({
+          resource,
+          workspaceRoot: root,
+          ...(videoVersionFolder === undefined ? {} : { videoVersionFolder }),
+        });
+        const token = relativeUrl.slice(`${ASSET_ROUTE_PREFIX}/`.length).split("/")[0]!;
+        return Effect.fn("get")(function* (file: string) {
+          const asset = yield* resolveAsset(token, file);
+          if (asset === null) return null;
+          if (asset.kind === "bytes") return new TextDecoder().decode(asset.bytes);
+          if (asset.kind !== "file") throw new Error(`Unexpected ${asset.kind}`);
+          const response = HttpServerResponse.toWeb(yield* assetFileResponse(asset));
+          return yield* Effect.promise(() => response.text());
+        });
+      });
+
+      const now = yield* open();
+      expect(yield* now("index.html")).toMatch(/^now\n<script src="__dreamforks\/runtime.js">/);
+      expect(yield* now("part.html")).toBe("part");
+      expect(yield* now("__dreamforks/bridge.js")).toContain("dreamforks-frame");
+      expect(yield* now("../secret.html")).toBeNull();
+
+      const before = yield* open(earlier);
+      expect(yield* before("index.html")).toMatch(/^before\n/);
+      expect(yield* before("ignored-by-git.html")).toBe("borrowed");
+      expect(yield* before("../secret.html")).toBeNull();
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
+  );
+
   it.effect("issues exact URLs for media and browser documents outside the workspace", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

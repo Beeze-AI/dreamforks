@@ -296,6 +296,7 @@ import {
 import { parseBase64DataUrl } from "./imageMime.ts";
 import { deletePendingAttachment, issueAttachmentUploadUrl } from "./assets/AttachmentUpload.ts";
 import * as PortScanner from "./preview/PortScanner.ts";
+import * as VideoProjects from "./video/VideoProjects.ts";
 import * as WorkspaceEntries from "./workspace/WorkspaceEntries.ts";
 import * as WorkspaceFolders from "./workspace/WorkspaceFolders.ts";
 import * as LayoutCommandApprovalWrites from "./workspace/LayoutCommandApprovalWrites.ts";
@@ -3497,6 +3498,7 @@ const layerWsRpc = (
           yield* RepositoryIdentityResolver.RepositoryIdentityResolver;
         const agentSessionScanner = yield* AgentSessionScanner.AgentSessionScanner;
         const agentSessionImporter = yield* AgentSessionImporter.AgentSessionImporter;
+        const videoProjects = yield* VideoProjects.VideoProjects;
         const checkpointDiffQuery = yield* CheckpointDiffQuery.CheckpointDiffQuery;
         const nativeChildWork = yield* NativeChildWorkQuery.NativeChildWorkQuery;
         const externalLauncher = yield* ExternalLauncher.ExternalLauncher;
@@ -4803,6 +4805,9 @@ const layerWsRpc = (
           [WS_METHODS.agentSessionsScan]: () => agentSessionScanner.scan,
           [WS_METHODS.agentSessionsImport]: (input) =>
             agentSessionImporter.importRecentAgentThreads(input),
+          [WS_METHODS.videoList]: videoProjects.list,
+          [WS_METHODS.videoVersions]: videoProjects.versions,
+          [WS_METHODS.videoRestore]: videoProjects.restore,
           [WS_METHODS.assetsCreateUrl]:
             /* Request instrumentation already owns the span; keep this helper in that context. */
             Effect.fnUntraced(function* (input) {
@@ -4880,10 +4885,19 @@ const layerWsRpc = (
                   resource: input.resource,
                 });
               }
-              return yield* issueAssetUrl({
-                resource: input.resource,
-                workspaceRoot: thread.thread.worktreePath ?? project.value.workspaceRoot,
-              });
+              const workspaceRoot = thread.thread.worktreePath ?? project.value.workspaceRoot;
+              if (input.resource._tag === "video-file" && input.resource.tree !== undefined) {
+                const { resource } = input;
+                const videoVersionFolder = yield* videoProjects
+                  .versionFolder(workspaceRoot, input.resource.tree)
+                  .pipe(
+                    Effect.mapError(
+                      (cause) => new AssetWorkspaceContextResolutionError({ resource, cause }),
+                    ),
+                  );
+                return yield* issueAssetUrl({ resource, workspaceRoot, videoVersionFolder });
+              }
+              return yield* issueAssetUrl({ resource: input.resource, workspaceRoot });
             }),
           [WS_METHODS.assetsPersistChatAttachments]: (input) =>
             persistChatAttachments(input).pipe(Effect.map((attachments) => ({ attachments }))),

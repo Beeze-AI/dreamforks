@@ -44,6 +44,9 @@ import {
 const PreviewPanel = lazyPanel(async () => ({
   default: (await import("../preview/PreviewPanel")).PreviewPanel,
 }));
+const VideoPanel = lazyPanel(async () => ({
+  default: (await import("../video/VideoPanel")).VideoPanel,
+}));
 const DiffPanel = lazyPanel(() => import("../DiffPanel"));
 const DevicePanel = lazyPanel(async () => ({
   default: (await import("../device/DevicePanel")).DevicePanel,
@@ -274,6 +277,18 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
           threadRef={threadRef}
           surface={surface}
         />
+      );
+    case "video":
+      return (
+        <Suspense fallback={null}>
+          <VideoPanel
+            key={scopedThreadKey(threadRef)}
+            threadRef={threadRef}
+            revision={props.workspaceMutationId}
+            visible={visible}
+            onSendAnnotation={props.onSendAnnotation}
+          />
+        </Suspense>
       );
     case "diff":
       return (

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Moonrise</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        box-sizing: border-box;
+      }
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+      #moonrise {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        color: #fff8ec;
+        font-family: "Avenir Next", "Nunito", system-ui, sans-serif;
+      }
+      #sky {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(#2a2568, #6a63d8 70%, #f4a259);
+      }
+      .star {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #fff8ec;
+      }
+      #star-1 {
+        left: 1380px;
+        top: 160px;
+      }
+      #star-2 {
+        left: 1620px;
+        top: 330px;
+        scale: 0.7;
+      }
+      #star-3 {
+        left: 1130px;
+        top: 110px;
+        scale: 0.6;
+      }
+      #moon {
+        position: absolute;
+        left: 200px;
+        top: 230px;
+        width: 520px;
+        height: 520px;
+      }
+      #title {
+        position: absolute;
+        left: 820px;
+        top: 370px;
+        font-size: 150px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+      }
+      #tagline {
+        position: absolute;
+        left: 830px;
+        top: 560px;
+        font-size: 52px;
+        font-weight: 500;
+      }
+      #badge {
+        position: absolute;
+        left: 830px;
+        top: 690px;
+        padding: 20px 40px;
+        border-radius: 60px;
+        background: #f4a259;
+        color: #2a2568;
+        font-size: 38px;
+        font-weight: 700;
+      }
+      #hills {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 1920px;
+        height: 260px;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="moonrise"
+      data-composition-id="moonrise"
+      data-width="1920"
+      data-height="1080"
+      data-start="0"
+      data-duration="5"
+    >
+      <div id="sky" class="clip" data-start="0" data-duration="5" data-track-index="0"></div>
+      <div id="stars" class="clip" data-start="0.4" data-duration="4.6" data-track-index="1">
+        <i id="star-1" class="star"></i>
+        <i id="star-2" class="star"></i>
+        <i id="star-3" class="star"></i>
+      </div>
+      <svg
+        id="moon"
+        class="clip"
+        data-start="0"
+        data-duration="5"
+        data-track-index="2"
+        viewBox="0 0 100 100"
+      >
+        <path id="crescent" fill="#ffd38a" d="M66 6A46 46 0 1 0 66 94A54 54 0 0 1 66 6Z" />
+      </svg>
+      <svg
+        id="hills"
+        class="clip"
+        data-start="0"
+        data-duration="5"
+        data-track-index="3"
+        viewBox="0 0 1920 260"
+      >
+        <path fill="#2a2568" d="M0 150Q420 0 900 130T1920 80V260H0Z" />
+      </svg>
+      <h1 id="title" class="clip" data-start="1" data-duration="4" data-track-index="4">
+        Moonrise
+      </h1>
+      <p id="tagline" class="clip" data-start="1.8" data-duration="3.2" data-track-index="5">
+        Every take is worth keeping
+      </p>
+      <div id="badge" class="clip" data-start="2.6" data-duration="2.4" data-track-index="6">
+        Play it again
+      </div>
+    </div>
+    <script>
+      const timeline = gsap.timeline({ paused: true });
+      timeline
+        .from("#moon", { y: 620, duration: 1.6, ease: "power3.out" }, 0)
+        .from(".star", { opacity: 0, duration: 0.5, stagger: 0.2 }, 0.4)
+        .from("#title", { x: 120, opacity: 0, duration: 0.7, ease: "power3.out" }, 1)
+        .from("#tagline", { y: 40, opacity: 0, duration: 0.6, ease: "power2.out" }, 1.8)
+        .from("#badge", { scale: 0.4, opacity: 0, duration: 0.5, ease: "back.out(2)" }, 2.6)
+        .to("#crescent", { rotation: -8, transformOrigin: "50% 50%", duration: 2 }, 3);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["moonrise"] = timeline;
+    </script>
+  </body>
+</html>

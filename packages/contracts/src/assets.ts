@@ -10,6 +10,7 @@ import {
 import { ProjectFaviconPath } from "./project.ts";
 import { ToolActivityNativeAppReference } from "./providerRuntime.ts";
 import { EnvironmentThemeId } from "./server.ts";
+import { VideoPath, VideoTree } from "./video.ts";
 
 const ASSET_PATH_MAX_LENGTH = 4096;
 
@@ -31,6 +32,12 @@ export const AssetResource = Schema.Union([
   Schema.TaggedStruct("workspace-file", {
     threadId: ThreadId,
     path: TrimmedNonEmptyString.check(Schema.isMaxLength(ASSET_PATH_MAX_LENGTH)),
+  }),
+  /** A HyperFrames composition, playable and pickable. `tree` asks for an earlier version. */
+  Schema.TaggedStruct("video-file", {
+    threadId: ThreadId,
+    path: VideoPath,
+    tree: Schema.optionalKey(VideoTree),
   }),
   Schema.TaggedStruct("media-file", {
     threadId: ThreadId,

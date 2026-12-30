@@ -64,6 +64,7 @@ import {
   AppWindowIcon,
   ArrowLeftIcon,
   BotIcon,
+  ClapperboardIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
   GiftIcon,
@@ -1869,6 +1870,16 @@ function OpenCommandPaletteDialog(props: {
       activeThread.pendingBackgroundTasks.some((task) => task.kind === "subagent") ||
       (activeThread.runningSubagentCount ?? 0) > 0 ||
       activeThreadHasSubagents;
+    actionItems.push({
+      kind: "action",
+      value: "action:open-video",
+      searchTerms: ["video", "hyperframes", "preview", "timeline", "compare", "panel"],
+      title: gt`Show video`,
+      icon: <ClapperboardIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useRightPanelStore.getState().open(threadRef, "video");
+      },
+    });
     actionItems.push({
       kind: "action",
       value: "action:open-thread-subagents",
