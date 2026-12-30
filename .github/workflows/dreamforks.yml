@@ -1,0 +1,57 @@
+# DreamForks' only active workflow. The others come from T3 Code: they are disabled in the
+# repository's Actions settings and kept as they are, so official updates merge cleanly.
+name: DreamForks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Check everything that changed since this commit.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dreamforks-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 30
+    steps:
+      # Every commit, to find where the change starts; files only for the commits compared.
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          filter: tree:0
+          persist-credentials: false
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Ensure Electron runtime is installed
+        run: vp run --filter @t3tools/desktop ensure:electron
+
+      - name: Install Chromium for web browser tests
+        run: node apps/web/node_modules/playwright/cli.js install --with-deps --only-shell chromium
+
+      - name: Check the change
+        env:
+          BASE: ${{ inputs.base || github.event.pull_request.base.sha || github.event.before }}
+        run: vp run check:changed "$BASE"
+
+      # check:changed formats files instead of failing on them.
+      - name: Require formatted files
+        run: git diff --exit-code
+
+      - name: Build the web app
+        run: vp run --filter @t3tools/web build
